@@ -15,8 +15,7 @@ OUTPUT = "movie_moment.mp4"
 
 SCRIPT = """
 What if one decision could change everything?
-In this story, a mysterious discovery
-turns an ordinary day into a nightmare.
+In this story, a mysterious discovery turns an ordinary day into a nightmare.
 But the biggest surprise is still coming.
 Would you have made the same decision?
 Follow for more movie stories!
@@ -30,60 +29,88 @@ async def create_voice():
     )
     await voice.save("voice.mp3")
 
-def create_background():
-    image = Image.new(
-        "RGB",
-        (WIDTH, HEIGHT),
-        (15, 15, 30)
-    )
-
-    draw = ImageDraw.Draw(image)
-
+def get_font(size):
     try:
-        font = ImageFont.truetype(
+        return ImageFont.truetype(
             "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-            65
+            size
         )
     except OSError:
-        font = ImageFont.load_default()
+        return ImageFont.load_default()
 
-    draw.text(
-        (90, 650),
-        "MOVIE MOMENTS",
-        font=font,
-        fill="white"
-    )
+def create_subtitle(text, filename):
+    image = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    font = get_font(54)
 
-    draw.text(
-        (90, 800),
-        "THE STORY YOU",
-        font=font,
-        fill="white"
-    )
+    words = text.split()
+    lines = []
+    current = ""
 
-    draw.text(
-        (90, 900),
-        "WON'T FORGET",
-        font=font,
-        fill="white"
-    )
+    for word in words:
+        test = (current + " " + word).strip()
+        if draw.textbbox((0, 0), test, font=font)[2] > 900:
+            lines.append(current)
+            current = word
+        else:
+            current = test
 
-    image.save("background.png")
+    if current:
+        lines.append(current)
+
+    y = 1250
+    for line in lines:
+        box = draw.textbbox((0, 0), line, font=font)
+        x = (WIDTH - (box[2] - box[0])) // 2
+
+        draw.text(
+            (x, y),
+            line,
+            font=font,
+            fill="white",
+            stroke_width=3,
+            stroke_fill="black"
+        )
+        y += 75
+
+    image.save(filename)
 
 def create_video():
     asyncio.run(create_voice())
-    create_background()
 
     audio = AudioFileClip("voice.mp3")
     duration = audio.duration
 
-    background = (
-        ImageClip("background.png")
+    background_image = Image.new(
+        "RGB",
+        (WIDTH, HEIGHT),
+        (15, 15, 30)
+    )
+    draw = ImageDraw.Draw(background_image)
+    font = get_font(65)
+
+    draw.text((90, 650), "MOVIE MOMENTS",
+              font=font, fill="white")
+    draw.text((90, 800), "THE STORY YOU",
+              font=font, fill="white")
+    draw.text((90, 900), "WON'T FORGET",
+              font=font, fill="white")
+
+    background_image.save("background.png")
+
+    background = ImageClip(
+        "background.png"
+    ).with_duration(duration)
+
+    subtitle = create_subtitle(SCRIPT, "subtitle.png")
+
+    subtitle_clip = (
+        ImageClip("subtitle.png")
         .with_duration(duration)
     )
 
     video = CompositeVideoClip(
-        [background],
+        [background, subtitle_clip],
         size=(WIDTH, HEIGHT)
     ).with_audio(audio)
 
