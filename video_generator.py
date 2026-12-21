@@ -8,6 +8,7 @@ from moviepy import (
     ImageClip,
     CompositeVideoClip
 )
+from ai_images import search_image
 
 WIDTH = 1080
 HEIGHT = 1920
@@ -15,9 +16,10 @@ OUTPUT = "movie_moment.mp4"
 
 SCRIPT = """
 What if one decision could change everything?
-In this story, a mysterious discovery turns an ordinary day into a nightmare.
-But the biggest surprise is still coming.
-Would you have made the same decision?
+A mysterious discovery leads to an abandoned house.
+But something inside is waiting.
+And nobody knows what happens next.
+Would you dare to enter?
 Follow for more movie stories!
 """
 
@@ -38,7 +40,14 @@ def get_font(size):
     except OSError:
         return ImageFont.load_default()
 
-def create_subtitle(text, filename):
+def make_background():
+    image = Image.new("RGB", (WIDTH, HEIGHT), (15, 15, 30))
+    draw = ImageDraw.Draw(image)
+    draw.text((70, 650), "MOVIE MOMENTS",
+              font=get_font(65), fill="white")
+    image.save("background.png")
+
+def create_subtitle(text):
     image = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     font = get_font(54)
@@ -58,59 +67,61 @@ def create_subtitle(text, filename):
     if current:
         lines.append(current)
 
-    y = 1250
+    y = 1300
     for line in lines:
-        box = draw.textbbox((0, 0), line, font=font)
-        x = (WIDTH - (box[2] - box[0])) // 2
-
+        bounds = draw.textbbox((0, 0), line, font=font)
+        x = (WIDTH - (bounds[2] - bounds[0])) // 2
         draw.text(
-            (x, y),
-            line,
-            font=font,
-            fill="white",
-            stroke_width=3,
-            stroke_fill="black"
+            (x, y), line, font=font, fill="white",
+            stroke_width=3, stroke_fill="black"
         )
         y += 75
 
-    image.save(filename)
+    image.save("subtitle.png")
 
 def create_video():
     asyncio.run(create_voice())
 
+    image1 = search_image(
+        "mysterious forest", "scene1.jpg"
+    )
+    image2 = search_image(
+        "abandoned house", "scene2.jpg"
+    )
+
     audio = AudioFileClip("voice.mp3")
     duration = audio.duration
 
-    background_image = Image.new(
-        "RGB",
-        (WIDTH, HEIGHT),
-        (15, 15, 30)
-    )
-    draw = ImageDraw.Draw(background_image)
-    font = get_font(65)
-
-    draw.text((90, 650), "MOVIE MOMENTS",
-              font=font, fill="white")
-    draw.text((90, 800), "THE STORY YOU",
-              font=font, fill="white")
-    draw.text((90, 900), "WON'T FORGET",
-              font=font, fill="white")
-
-    background_image.save("background.png")
+    make_background()
+    create_subtitle(SCRIPT)
 
     background = ImageClip(
         "background.png"
     ).with_duration(duration)
 
-    subtitle = create_subtitle(SCRIPT, "subtitle.png")
+    scene1 = (
+        ImageClip(image1)
+        .resized(height=HEIGHT)
+        .with_duration(duration / 2)
+        .with_start(0)
+        .with_position("center")
+    )
 
-    subtitle_clip = (
+    scene2 = (
+        ImageClip(image2)
+        .resized(height=HEIGHT)
+        .with_duration(duration / 2)
+        .with_start(duration / 2)
+        .with_position("center")
+    )
+
+    subtitle = (
         ImageClip("subtitle.png")
         .with_duration(duration)
     )
 
     video = CompositeVideoClip(
-        [background, subtitle_clip],
+        [background, scene1, scene2, subtitle],
         size=(WIDTH, HEIGHT)
     ).with_audio(audio)
 
