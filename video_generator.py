@@ -86,7 +86,7 @@ def create_video():
         "mysterious forest", "scene1.jpg"
     )
     image2 = search_image(
-        "abandoned house", "scene2.jpg"
+        "house", "scene2.jpg"
     )
 
     audio = AudioFileClip("voice.mp3")
