@@ -47,37 +47,6 @@ def make_background():
               font=get_font(65), fill="white")
     image.save("background.png")
 
-def create_subtitle(text):
-    image = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
-    font = get_font(54)
-
-    words = text.split()
-    lines = []
-    current = ""
-
-    for word in words:
-        test = (current + " " + word).strip()
-        if draw.textbbox((0, 0), test, font=font)[2] > 900:
-            lines.append(current)
-            current = word
-        else:
-            current = test
-
-    if current:
-        lines.append(current)
-
-    y = 1300
-    for line in lines:
-        bounds = draw.textbbox((0, 0), line, font=font)
-        x = (WIDTH - (bounds[2] - bounds[0])) // 2
-        draw.text(
-            (x, y), line, font=font, fill="white",
-            stroke_width=3, stroke_fill="black"
-        )
-        y += 75
-
-    image.save("subtitle.png")
 
 def create_video():
     asyncio.run(create_voice())
