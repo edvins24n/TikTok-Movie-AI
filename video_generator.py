@@ -46,7 +46,53 @@ def make_background():
     draw.text((70, 650), "MOVIE MOMENTS",
               font=get_font(65), fill="white")
     image.save("background.png")
+def create_subtitles(text, duration):
+    words = text.split()
+    chunks = []
+    current = []
 
+    for word in words:
+        current.append(word)
+        if len(current) >= 6:
+            chunks.append(" ".join(current))
+            current = []
+
+    if current:
+        chunks.append(" ".join(current))
+
+    clips = []
+    time_per_chunk = duration / len(chunks)
+
+    for i, chunk in enumerate(chunks):
+        image = Image.new(
+            "RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0)
+        )
+        draw = ImageDraw.Draw(image)
+        font = get_font(58)
+
+        bounds = draw.textbbox((0, 0), chunk, font=font)
+        x = (WIDTH - (bounds[2] - bounds[0])) // 2
+
+        draw.text(
+            (x, 1450),
+            chunk,
+            font=font,
+            fill="yellow",
+            stroke_width=4,
+            stroke_fill="black"
+        )
+
+        filename = f"subtitle_{i}.png"
+        image.save(filename)
+
+        clip = (
+            ImageClip(filename)
+            .with_start(i * time_per_chunk)
+            .with_duration(time_per_chunk)
+        )
+        clips.append(clip)
+
+    return clips
 
 def create_video():
     asyncio.run(create_voice())
