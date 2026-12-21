@@ -4,4 +4,5 @@ python-telegram-bot==21.10
 python-dotenv==1.0.1
 moviepy==2.1.2
 edge-tts==7.2.2
-Pillow==11.1.0
+Pillow>=10.4.0,<12.0.0
+numpy>=2.0.0,<2.3.0
